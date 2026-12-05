@@ -5,15 +5,18 @@ ARG PG_TEXTSEARCH_VERSION=1.2.0
 
 RUN set -eux; \
     case "${TARGETARCH}" in \
-        amd64|arm64) package_arch="${TARGETARCH}" ;; \
+        amd64) package_arch=amd64; package_sha256=53960ff11d2d3ee6d40a1d62c8e26bf15d9d24d1d1334e01640a87b76b569960 ;; \
+        arm64) package_arch=arm64; package_sha256=f670662ea641be53fd1fc4fbd20733c6e0273a0da0ecc71ecbe6d17464c2a72a ;; \
         *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac; \
+    test "${PG_TEXTSEARCH_VERSION}" = "1.2.0"; \
     apt-get update; \
     apt-get install --yes --no-install-recommends ca-certificates curl unzip; \
     package="pg-textsearch-v${PG_TEXTSEARCH_VERSION}-pg17-${package_arch}.zip"; \
     curl --fail --location --silent --show-error \
         "https://github.com/timescale/pg_textsearch/releases/download/v${PG_TEXTSEARCH_VERSION}/${package}" \
         --output "/tmp/${package}"; \
+    printf '%s  %s\n' "${package_sha256}" "/tmp/${package}" | sha256sum --check --strict -; \
     unzip "/tmp/${package}" -d /tmp/pg_textsearch; \
     apt-get install --yes /tmp/pg_textsearch/*.deb; \
     rm -rf /tmp/pg_textsearch "/tmp/${package}" /var/lib/apt/lists/*
